@@ -58,7 +58,7 @@ main{max-width:1200px;margin:0 auto;padding:12px 20px 60px;display:grid;grid-tem
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)}, birds=[], cur=null, i=0;
-  var src=function(p){return encodeURI(p)};
+  var src=function(p){return p};
 
   fetch('photos.json').then(function(r){return r.json()}).then(function(d){birds=d;draw()})
     .catch(function(){$('grid').innerHTML='<div class="msg">No photos yet.</div>'});
