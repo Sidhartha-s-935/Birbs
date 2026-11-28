@@ -1,6 +1,6 @@
 // ===== Settings =====
 window.CONFIG = {
-  API_KEY: '',                                      // your Google API key (Drive API enabled)
+  API_KEY: 'AIzaSyAAh3u_wr8CizFVP-zOKhRUP-yT1v9EY34',                                      // your Google API key (Drive API enabled)
   FOLDER_ID: '1d2e24S14umtUpvIvde2P6eWCXK0hR5g5',   // your Drive folder
 
   // Choose which photo is the thumbnail for a bird. Default is the first photo (X1).
