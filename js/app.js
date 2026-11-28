@@ -6,9 +6,14 @@
   // ---------- naming ----------
   var title = function (s) { return s.toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }); };
   var TAIL = /(\s+(x?\d+|img|photo|pic|copy|cover|thumb|thumbnail))+$/i;
+  // "CommonMyna2.jpg", "common_myna_2.jpg", "Common Myna (2).jpg", "CommonMynaX2.jpg" -> "Common Myna"
   function fromFile(f) {
-    var s = f.replace(/\.[^.]+$/, '').replace(/\(\s*\d+\s*\)/g, ' ').replace(/[_\-.]+/g, ' ')
-      .replace(/\s+/g, ' ').trim().replace(TAIL, '').trim();
+    var s = f.replace(/\.[^.]+$/, '')
+      .replace(/\(\s*\d+\s*\)/g, ' ')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')              // split CamelCase
+      .replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/(?:\s+[xX]?|X)?\d+$/, '')                // trailing number: 1, X1, " 2"
+      .trim().replace(TAIL, '').trim();
     return title(s) || 'Unknown';
   }
   function fromFolder(n) {

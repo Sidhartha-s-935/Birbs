@@ -33,7 +33,6 @@ body::after{ /* faint CRT scanlines, kept below the photo viewer */
 }
 .bar::after{content:"";position:absolute;left:0;bottom:-1px;width:120px;height:2px;background:var(--amber)}
 .brand{display:flex;align-items:center;gap:12px}
-.mark{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--olive);background:var(--panel);font-size:1.3rem}
 h1{margin:0;font-family:var(--head);font-size:1.7rem;letter-spacing:.16em;color:var(--khaki);line-height:1}
 .brand p{margin:4px 0 0;font-size:.68rem;letter-spacing:.2em;color:var(--amber)}
 .tools{display:flex;align-items:center;gap:16px}
