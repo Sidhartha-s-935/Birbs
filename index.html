@@ -3,104 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Birds</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐦</text></svg>">
-<style>
-:root{--bg:#fafaf7;--card:#fff;--ink:#17201b;--mute:#7b857f;--line:#ebebe4;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1311;--card:#181e1b;--ink:#eef1ee;--mute:#8a958e;--line:#242b27;color-scheme:dark}}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:14px max(20px,env(safe-area-inset-right,0px)) 14px max(20px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.brand{display:flex;align-items:center;gap:8px;font-weight:650;font-size:1.15rem;letter-spacing:-.01em;white-space:nowrap}
-.brand i{font-style:normal;font-size:1.4rem}
-.count{color:var(--mute);font-size:.85rem;white-space:nowrap}
-.search{margin-left:auto;width:min(260px,45vw);font:inherit;font-size:.92rem;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.search:focus{outline:2px solid var(--ink);outline-offset:1px}
-main{max-width:1200px;margin:0 auto;padding:12px 20px 60px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
-.card{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
-.ph{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;background:var(--line)}
-.ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
-.card:hover .ph img{transform:scale(1.04)}
-.n{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:.72rem;font-weight:600;padding:3px 9px;border-radius:999px}
-.t{padding:9px 4px 0;font-weight:550;font-size:.97rem}
-.msg{grid-column:1/-1;text-align:center;color:var(--mute);padding:60px 0}
-.lb{position:fixed;inset:0;z-index:20;background:rgba(8,10,9,.95);color:#fff;display:none;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px))}
-.lb.on{display:flex}
-.lt{display:flex;justify-content:space-between;align-items:center}
-.lt b{font-size:1.1rem;font-weight:600}
-.ib{background:rgba(255,255,255,.12);border:0;color:#fff;width:42px;height:42px;border-radius:50%;font-size:1.3rem;cursor:pointer;flex:none}
-.ib:hover{background:rgba(255,255,255,.22)}
-.st{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0}
-.st img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
-.dots{text-align:center;font-size:.85rem;opacity:.7}
-@media (max-width:600px){.ib.nv{display:none}main{grid-template-columns:repeat(2,1fr);gap:12px;padding:8px 14px 50px}.count{display:none}}
-</style>
+<meta name="theme-color" content="#090c06">
+<title>Avians — Field Guide</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦅</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Stardos+Stencil:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div class="bar">
-  <div class="brand"><i>🐦</i>Birds</div>
-  <span class="count" id="count"></span>
-  <input class="search" id="q" type="search" placeholder="Search" aria-label="Search birds">
-</div>
-<main id="grid"></main>
-
-<div class="lb" id="lb">
-  <div class="lt"><b id="nm"></b><button class="ib" id="x" aria-label="Close">✕</button></div>
-  <div class="st">
-    <button class="ib nv" id="p" aria-label="Previous">‹</button>
-    <img id="im" alt="">
-    <button class="ib nv" id="nx" aria-label="Next">›</button>
+<header class="bar">
+  <div class="brand">
+    <span class="mark">🦅</span>
+    <div><h1>AVIANS</h1><p>FIELD GUIDE // SPECIMEN INDEX</p></div>
   </div>
-  <div class="dots" id="dots"></div>
+  <div class="tools">
+    <span class="count" id="count"></span>
+    <input class="search" id="q" type="search" placeholder="SEARCH SPECIMEN_" aria-label="Search birds" autocomplete="off">
+  </div>
+</header>
+
+<main class="grid" id="grid"></main>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="stage" id="stage">
+    <img id="im" alt="">
+    <div class="load" id="load" hidden>ACQUIRING IMAGE…</div>
+    <button class="ib nv prev" id="p" aria-label="Previous photo">‹</button>
+    <button class="ib nv next" id="nx" aria-label="Next photo">›</button>
+    <button class="ib close" id="x" aria-label="Close">✕</button>
+  </div>
+  <div class="info">
+    <div class="meta"><b id="nm"></b><span id="dots"></span></div>
+    <div class="strip" id="strip"></div>
+  </div>
 </div>
 
-<script>
-(function(){
-  var $=function(i){return document.getElementById(i)}, birds=[], cur=null, i=0;
-  var src=function(p){return p};
-
-  fetch('photos.json').then(function(r){return r.json()}).then(function(d){birds=d;draw()})
-    .catch(function(){$('grid').innerHTML='<div class="msg">No photos yet.</div>'});
-
-  function draw(){
-    var q=$('q').value.trim().toLowerCase(), g=$('grid'), n=0;
-    birds.forEach(function(b){n+=b.photos.length});
-    $('count').textContent=birds.length+' birds · '+n+' photos';
-    g.innerHTML='';
-    var list=birds.filter(function(b){return b.name.toLowerCase().indexOf(q)>-1});
-    if(!list.length){g.innerHTML='<div class="msg">'+(birds.length?'No match.':'No photos yet.')+'</div>';return}
-    list.forEach(function(b){
-      var c=document.createElement('button'); c.className='card';
-      c.innerHTML='<div class="ph"><img loading="lazy" alt=""></div><div class="t"></div>';
-      var im=c.querySelector('img'); im.src=src(b.photos[0]); im.alt=b.name;
-      c.querySelector('.t').textContent=b.name;
-      if(b.photos.length>1){var s=document.createElement('span');s.className='n';s.textContent=b.photos.length;c.querySelector('.ph').appendChild(s)}
-      c.onclick=function(){cur=b;i=0;$('lb').classList.add('on');show()};
-      g.appendChild(c);
-    });
-  }
-  function show(){
-    $('nm').textContent=cur.name; $('im').src=src(cur.photos[i]); $('im').alt=cur.name;
-    $('dots').textContent=cur.photos.length>1?(i+1)+' / '+cur.photos.length:'';
-    var multi=cur.photos.length>1;
-    $('p').style.visibility=$('nx').style.visibility=multi?'visible':'hidden';
-  }
-  function go(d){i=(i+d+cur.photos.length)%cur.photos.length;show()}
-  function close(){$('lb').classList.remove('on')}
-  $('q').oninput=draw; $('x').onclick=close; $('p').onclick=function(){go(-1)}; $('nx').onclick=function(){go(1)};
-  $('lb').addEventListener('click',function(e){if(e.target===this||e.target.classList.contains('st'))close()});
-  document.addEventListener('keydown',function(e){
-    if(!$('lb').classList.contains('on'))return;
-    if(e.key==='Escape')close(); if(e.key==='ArrowLeft')go(-1); if(e.key==='ArrowRight')go(1);
-  });
-  var x0=null;
-  $('lb').addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
-  $('lb').addEventListener('touchend',function(e){
-    if(x0===null||!cur)return; var dx=e.changedTouches[0].clientX-x0; x0=null;
-    if(Math.abs(dx)>50&&cur.photos.length>1)go(dx<0?1:-1);
-  });
-})();
-</script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
