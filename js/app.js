@@ -1,7 +1,7 @@
 (function () {
   var C = window.CONFIG, API = 'https://www.googleapis.com/drive/v3/files';
   var $ = function (id) { return document.getElementById(id); };
-  var byName = {}, birds = [], cur = null, i = 0, token = 0, touchX = null;
+  var byName = {}, birds = [], seen = {}, cur = null, shown = null, i = 0, token = 0, touchX = null;
 
   // ---------- naming ----------
   var title = function (s) { return s.toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }); };
@@ -10,9 +10,9 @@
   function fromFile(f) {
     var s = f.replace(/\.[^.]+$/, '')
       .replace(/\(\s*\d+\s*\)/g, ' ')
-      .replace(/([a-z])([A-Z])/g, '$1 $2')              // split CamelCase
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
       .replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim()
-      .replace(/(?:\s+[xX]?|X)?\d+$/, '')                // trailing number: 1, X1, " 2"
+      .replace(/(?:\s+[xX]?|X)?\d+$/, '')
       .trim().replace(TAIL, '').trim();
     return title(s) || 'Unknown';
   }
@@ -75,15 +75,16 @@
 
   // ---------- grid ----------
   function draw() {
-    var q = $('q').value.trim().toLowerCase(), g = $('grid'), n = 0;
+    var q = $('q').value.trim().toLowerCase(), g = $('grid'), n = 0, fresh = 0;
     birds.forEach(function (b) { n += b.photos.length; });
     $('count').textContent = 'SPECIMENS ' + birds.length + ' / PHOTOS ' + n;
     g.innerHTML = '';
-    var shown = birds.filter(function (b) { return b.name.toLowerCase().indexOf(q) > -1; });
-    if (!shown.length) { g.innerHTML = '<div class="msg">NO MATCH</div>'; return; }
-    shown.forEach(function (b) {
+    var list = birds.filter(function (b) { return b.name.toLowerCase().indexOf(q) > -1; });
+    if (!list.length) { g.innerHTML = '<div class="msg">NO SIGNAL</div>'; return; }
+    list.forEach(function (b) {
       var cover = coverOf(b), c = document.createElement('button');
       c.className = 'card';
+      if (!seen[b.name]) { seen[b.name] = 1; c.classList.add('rise'); c.style.setProperty('--i', Math.min(fresh++, 14)); }
       c.innerHTML = '<div class="ph"><img loading="lazy" decoding="async" alt="" referrerpolicy="no-referrer"></div>' +
         '<div class="cap"><span class="no"></span><span class="t"></span><span class="n"></span></div>';
       var im = c.querySelector('img'); im.src = thumb(cover, 500); im.alt = b.name;
@@ -97,7 +98,7 @@
 
   // ---------- viewer ----------
   function openViewer(b, start) {
-    cur = b; i = Math.max(0, start);
+    cur = b; shown = null; i = Math.max(0, start);
     var strip = $('strip'); strip.innerHTML = '';
     b.photos.forEach(function (f, k) {
       var t = document.createElement('img');
@@ -112,14 +113,22 @@
   }
   function show() {
     var f = cur.photos[i], t = ++token, im = $('im');
-    $('nm').textContent = cur.name; im.alt = cur.name;
-    im.src = thumb(f, 1200);                       // instant preview
+    if (shown !== cur) {                                   // new bird: retune the codec
+      shown = cur;
+      FX.type($('nm'), cur.name, 32);
+      $('freq').textContent = FX.freq(cur.name);
+      var pct = FX.camo(cur.name), bars = '';
+      for (var k = 0; k < 10; k++) bars += '<i' + (k < Math.round(pct / 10) ? ' class="on"' : '') + '></i>';
+      $('camoBar').innerHTML = bars; $('camoPct').textContent = pct + '%';
+    }
+    im.alt = cur.name;
+    im.src = thumb(f, 1200);                               // instant preview
     var ld = $('load'); ld.textContent = 'ACQUIRING IMAGE…'; ld.hidden = false;
     var big = new Image(); big.referrerPolicy = 'no-referrer';
     big.onload = function () { if (t === token) { im.src = big.src; ld.hidden = true; } };
     big.onerror = function () { if (t === token) ld.textContent = 'FULL RES UNAVAILABLE'; };
     big.src = /heic|heif/.test(f.mimeType) ? thumb(f, 2400) : full(f);   // untouched original
-    $('dots').textContent = cur.photos.length > 1 ? 'IMG ' + (i + 1) + ' / ' + cur.photos.length : '';
+    $('dots').textContent = (i + 1) + ' / ' + cur.photos.length;
     $('p').style.display = $('nx').style.display = cur.photos.length > 1 ? '' : 'none';
     Array.prototype.forEach.call($('strip').children, function (el, k) {
       el.classList.toggle('cur', k === i);
@@ -127,8 +136,15 @@
     });
   }
   function go(d) { i = (i + d + cur.photos.length) % cur.photos.length; show(); }
-  function closeViewer() { token++; $('lb').classList.remove('on'); document.body.style.overflow = ''; }
+  function closeViewer() { token++; shown = null; $('lb').classList.remove('on'); document.body.style.overflow = ''; }
 
+  $('cover').onclick = function () {
+    var line = "'" + cur.name.replace(/'/g, "\\'") + "': " + (i + 1) + ',', btn = this;
+    function flash(t) { btn.textContent = t; setTimeout(function () { btn.textContent = 'SET COVER'; }, 1600); }
+    if (navigator.clipboard) navigator.clipboard.writeText(line).then(function () { flash('COPIED'); }, function () { prompt('Copy this line:', line); });
+    else prompt('Copy this line:', line);
+  };
+  $('brand').onclick = function () { FX.intro(true); };
   $('q').oninput = draw;
   $('x').onclick = closeViewer;
   $('p').onclick = function () { go(-1); };
@@ -148,11 +164,12 @@
   });
 
   // ---------- start ----------
+  FX.intro();
   var g = $('grid');
   if (!C.API_KEY || !C.FOLDER_ID) {
     g.innerHTML = '<div class="msg">ADD YOUR API KEY IN JS/CONFIG.JS</div>';
   } else {
-    g.innerHTML = '<div class="msg">LOADING…</div>';
+    g.innerHTML = '<div class="msg blink">CONNECTING…</div>';
     walk(C.FOLDER_ID, null).then(function () {
       if (!birds.length) g.innerHTML = '<div class="msg">NO PHOTOS FOUND</div>';
     }).catch(function (e) {
