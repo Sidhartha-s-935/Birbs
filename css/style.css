@@ -57,7 +57,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;back
   padding-top:env(safe-area-inset-top,0px)}
 .bar::after{content:"";position:absolute;left:0;bottom:-1px;width:110px;height:2px;background:var(--accent)}
 html[data-theme="witcher"] .bar::after{width:96px;height:4px;background:var(--accent);clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
-.bar-in{max-width:1360px;margin:0 auto;display:grid;grid-template-columns:auto minmax(200px,520px) auto;justify-content:space-between;align-items:center;gap:12px 20px;
+.bar-in{max-width:1360px;margin:0 auto;display:grid;grid-template-columns:auto minmax(200px,520px) auto;grid-template-areas:"brand search theme";justify-content:space-between;align-items:center;gap:12px 20px;
   padding:12px max(clamp(14px,3vw,28px),env(safe-area-inset-right,0px)) 12px max(clamp(14px,3vw,28px),env(safe-area-inset-left,0px))}
 .brand{grid-area:brand}
 h1{margin:0;font-family:var(--head);font-size:1.9rem;letter-spacing:.2em;color:var(--title);line-height:1}
