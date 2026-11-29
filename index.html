@@ -3,37 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#090c06">
+<meta name="theme-color" content="#0a0d07">
 <title>Birbs</title>
-<script>try{var t=localStorage.getItem('birbs_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem('birbs_theme');if(t==='mgs'||t==='witcher')d.dataset.theme=t;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)d.dataset.enter=d.dataset.theme}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Share+Tech+Mono&family=Stardos+Stencil:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Grenze+Gotisch:wght@600;800&family=Share+Tech+Mono&family=Stardos+Stencil:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
+<!-- theme transition / entry screen -->
+<div class="veil" id="veil" aria-hidden="true">
+  <div class="sky"></div><div class="stars"></div>
+  <div class="orb moon"></div><div class="orb sun"></div>
+  <div class="ground"></div><i class="fire"></i>
+  <div class="scan"></div>
+  <div class="vtext" id="vtext"></div>
+</div>
+
 <header class="bar">
-  <div class="brand">
-    <h1>BIRBS</h1>
-    <p><span data-t="sub"></span><span class="hide-s" data-t="sub2"></span></p>
-  </div>
-  <div class="tools">
-    <span class="count"><i class="dot"></i><span id="count"></span></span>
-    <input class="search" id="q" type="search" data-tp="search" aria-label="Search birds" autocomplete="off">
-    <button class="tbtn" id="sortBtn" title="Change sort order"></button>
-    <button class="tbtn" id="themeBtn" title="Switch theme"></button>
+  <div class="bar-in">
+    <div class="brand">
+      <h1>BIRBS</h1>
+      <p><span data-t="sub"></span></p>
+    </div>
+    <label class="search-wrap">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input class="search" id="q" type="search" data-tp="search" aria-label="Search birds" autocomplete="off">
+    </label>
+    <div class="seg" role="group" aria-label="Theme">
+      <button data-set="mgs">MGS3</button>
+      <button data-set="witcher">WITCHER</button>
+    </div>
   </div>
 </header>
 
-<main class="grid" id="grid"></main>
+<div class="wrap">
+  <div class="sumrow">
+    <span class="count"><i class="dot"></i><span id="count"></span></span>
+    <div class="seg small" role="group" aria-label="Sort">
+      <button data-sort="az">A–Z</button>
+      <button data-sort="most">MOST PHOTOS</button>
+    </div>
+  </div>
+  <main class="grid" id="grid"></main>
+  <footer class="foot"><button id="ownerBtn"></button></footer>
+</div>
+
+<button class="totop" id="totop" aria-label="Back to top" hidden>↑</button>
+<div class="toast" id="toast" role="status"></div>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <div class="topbar">
+    <span class="pill" id="dots"></span>
+    <button class="ib close" id="x" aria-label="Close">✕</button>
+  </div>
   <div class="stage" id="stage">
     <img id="im" alt="" draggable="false">
     <div class="load" id="load" hidden></div>
     <button class="ib nv prev" id="p" aria-label="Previous photo">‹</button>
     <button class="ib nv next" id="nx" aria-label="Next photo">›</button>
-    <button class="ib close" id="x" aria-label="Close">✕</button>
   </div>
   <div class="info">
     <div class="crow">
@@ -41,13 +70,8 @@
       <div class="who">
         <div class="sub" id="nm"></div>
         <div class="camo"><span data-t="gauge"></span><span class="bar10" id="camoBar"></span><span id="camoPct"></span></div>
-        <div class="acts">
-          <button class="cb" id="cover" title="Make this photo the thumbnail">SET COVER</button>
-          <button class="cb" id="link" title="Copy a link to this bird">LINK</button>
-          <a class="cb" id="orig" target="_blank" rel="noopener" title="Open the original file">ORIGINAL ↗</a>
-        </div>
       </div>
-      <div class="mem"><small data-t="mem"></small><b id="dots"></b></div>
+      <button class="cb owner-only" id="cover">SET COVER</button>
     </div>
     <div class="strip" id="strip"></div>
   </div>

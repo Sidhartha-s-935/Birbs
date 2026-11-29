@@ -1,14 +1,14 @@
 (function () {
   var C = window.CONFIG, API = 'https://www.googleapis.com/drive/v3/files';
   var $ = function (id) { return document.getElementById(id); };
-  var byName = {}, birds = [], seen = {}, cur = null, shown = null, i = 0, token = 0, touchX = null;
-  var remote = {}, coversFileId = null, sortMode = 'az', pushed = false;
-  var SORTS = [['az', 'SORT: A–Z'], ['most', 'SORT: MOST'], ['new', 'SORT: NEW']];
+  var root = document.documentElement;
+  var byName = {}, birds = [], seen = {}, cur = null, shown = null, i = 0, token = 0;
+  var remote = {}, coversFileId = null, pushed = false;
   var store = {
-    get: function (k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } },
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
-  var local = store.get('birbs_covers');
+  var local = store.get('birbs_covers', {}), sortMode = store.get('birbs_sort', 'az'), owner = store.get('birbs_owner', false);
 
   // ---------- naming ----------
   var title = function (s) { return s.toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }); };
@@ -33,7 +33,7 @@
     var out = [];
     function page(t) {
       var u = API + '?q=' + encodeURIComponent("'" + id + "' in parents and trashed=false") +
-        '&fields=' + encodeURIComponent('nextPageToken,files(id,name,mimeType,thumbnailLink,createdTime)') +
+        '&fields=' + encodeURIComponent('nextPageToken,files(id,name,mimeType,thumbnailLink)') +
         '&pageSize=1000&key=' + C.API_KEY + (t ? '&pageToken=' + t : '');
       return fetch(u).then(function (r) {
         if (!r.ok) throw new Error('error ' + r.status);
@@ -49,11 +49,9 @@
     if (!files.length) return;
     (byName[name] = byName[name] || []).push.apply(byName[name], files);
     birds = Object.keys(byName).sort(function (a, b) { return a.localeCompare(b); }).map(function (n, k) {
-      var ph = byName[n].sort(nat);
-      return { name: n, no: k + 1, photos: ph, latest: ph.reduce(function (m, f) { return (f.createdTime || '') > m ? f.createdTime : m; }, '') };
+      return { name: n, no: k + 1, photos: byName[n].sort(nat) };
     });
     draw();
-    if (location.hash.length > 1 && !isOpen()) openFromHash();
   }
   function walk(id, bird) {
     return list(id).then(function (items) {
@@ -93,7 +91,14 @@
     return b.photos.filter(function (f) { return /cover|thumb/i.test(f.name); })[0] || b.photos[0];
   }
 
-  // Google sign-in (only used when OAUTH_CLIENT_ID is set) so SET COVER can save for everyone.
+  // ---------- toast ----------
+  var toastT;
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 2400);
+  }
+
+  // ---------- owner mode (Google sign-in) ----------
   var gisReady = false, pending = null, tokClient = null, accessToken = null, tokenExp = 0;
   function preloadGIS() {
     if (!C.OAUTH_CLIENT_ID) return;
@@ -120,6 +125,22 @@
       tokClient.requestAccessToken();
     });
   }
+  function canEdit(tok) {   // only someone who can edit your folder counts as the owner
+    return fetch(API + '/' + C.FOLDER_ID + '?fields=capabilities(canEdit)&supportsAllDrives=true', { headers: { Authorization: 'Bearer ' + tok } })
+      .then(function (r) { return r.json(); }).then(function (d) { return !!(d.capabilities && d.capabilities.canEdit); });
+  }
+  function setOwner(on) {
+    owner = on; store.set('birbs_owner', on);
+    root.classList.toggle('owner', on);
+    $('ownerBtn').textContent = on ? 'Owner mode · sign out' : 'Owner';
+  }
+  function ownerClick() {
+    if (owner) { accessToken = null; setOwner(false); return toast('Signed out'); }
+    if (!C.OAUTH_CLIENT_ID) { setOwner(true); return toast('Owner mode on (covers save on this device)'); }
+    auth().then(canEdit).then(function (ok) {
+      if (ok) { setOwner(true); toast('Owner mode on'); } else { accessToken = null; toast('That account can’t edit this folder'); }
+    }).catch(function () { toast('Sign-in didn’t complete'); });
+  }
   function saveRemote(tok) {
     var body = JSON.stringify(remote), h = { Authorization: 'Bearer ' + tok };
     if (coversFileId) {
@@ -136,18 +157,22 @@
       .then(function (r) { if (!r.ok) throw new Error('save ' + r.status); return r.json(); })
       .then(function (d) { coversFileId = d.id; });
   }
-  function flash(btn, msg, back) { btn.textContent = msg; setTimeout(function () { btn.textContent = back; }, 1800); }
   function setCover() {
-    var f = cur.photos[i], name = cur.name, btn = $('cover');
-    function localSave(msg) { local[name] = f.name; store.set('birbs_covers', local); flash(btn, msg, 'SET COVER'); draw(); }
-    if (!C.OAUTH_CLIENT_ID) return localSave('SAVED ON THIS DEVICE');
+    var f = cur.photos[i], name = cur.name;
+    function localSave(msg) { local[name] = f.name; store.set('birbs_covers', local); toast(msg); draw(); }
+    if (!C.OAUTH_CLIENT_ID) return localSave('Cover saved on this device');
     auth().then(function (tok) {
       remote[name] = f.name;
-      return saveRemote(tok).then(function () { delete local[name]; store.set('birbs_covers', local); flash(btn, 'COVER SET', 'SET COVER'); draw(); });
-    }).catch(function (e) { console.error(e); localSave('SAVED LOCALLY'); });
+      return saveRemote(tok).then(function () { delete local[name]; store.set('birbs_covers', local); toast('Cover saved for everyone'); draw(); });
+    }).catch(function (e) { console.error(e); localSave('Couldn’t reach Drive. Saved on this device'); });
   }
 
   // ---------- grid ----------
+  function skeletons() {
+    var g = $('grid'), h = '';
+    for (var k = 0; k < 12; k++) h += '<div class="card sk" aria-hidden="true"><div class="ph"></div><div class="cap"><span class="t"></span></div></div>';
+    g.innerHTML = h;
+  }
   function draw() {
     var q = $('q').value.trim().toLowerCase(), g = $('grid'), n = 0, fresh = 0;
     birds.forEach(function (b) { n += b.photos.length; });
@@ -155,27 +180,32 @@
     g.innerHTML = '';
     var list = birds.filter(function (b) { return b.name.toLowerCase().indexOf(q) > -1; });
     if (sortMode === 'most') list.sort(function (a, b) { return b.photos.length - a.photos.length || a.no - b.no; });
-    if (sortMode === 'new') list.sort(function (a, b) { return a.latest < b.latest ? 1 : a.latest > b.latest ? -1 : 0; });
-    if (!list.length) { g.innerHTML = '<div class="msg">' + THEME.t('none') + '</div>'; return; }
+    if (!list.length) {
+      g.innerHTML = '<div class="msg"><p>' + THEME.t('none') + '</p>' + (q ? '<button class="cb" id="clr">' + THEME.t('clear') + '</button>' : '') + '</div>';
+      if (q) $('clr').onclick = function () { $('q').value = ''; draw(); $('q').focus(); };
+      return;
+    }
     list.forEach(function (b) {
       var cover = coverOf(b), c = document.createElement('button');
       c.className = 'card';
       if (!seen[b.name]) { seen[b.name] = 1; c.classList.add('rise'); c.style.setProperty('--i', Math.min(fresh++, 14)); }
-      c.innerHTML = '<div class="ph"><img loading="lazy" decoding="async" alt="" referrerpolicy="no-referrer"></div>' +
-        '<div class="cap"><span class="no"></span><span class="t"></span><span class="n"></span></div>';
-      var im = c.querySelector('img'); im.src = thumb(cover, 500); im.alt = b.name;
-      c.querySelector('.no').textContent = THEME.t('no')(b.no);
+      c.innerHTML = '<div class="ph"><img decoding="async" alt="" referrerpolicy="no-referrer"><span class="cnt"></span></div>' +
+        '<div class="cap"><span class="t"></span><span class="no"></span></div>';
+      var im = c.querySelector('img');
+      im.onload = im.onerror = function () { im.classList.add('ld'); };
+      im.src = thumb(cover, 500); im.alt = b.name;
+      if (b.photos.length > 1) c.querySelector('.cnt').textContent = '×' + b.photos.length; else c.querySelector('.cnt').remove();
       c.querySelector('.t').textContent = b.name;
-      c.querySelector('.n').textContent = '×' + b.photos.length;
+      c.querySelector('.no').textContent = THEME.t('no')(b.no);
       c.onclick = function () { openViewer(b, b.photos.indexOf(cover)); };
       g.appendChild(c);
     });
   }
 
-  // ---------- zoom (double-tap / wheel, drag to pan) ----------
-  var z = 1, px = 0, py = 0, drag = null, lastTap = 0, im = $('im');
+  // ---------- zoom: double-tap / wheel / pinch, drag to pan ----------
+  var z = 1, px = 0, py = 0, drag = null, pinch = null, lastTap = 0, ptrs = {}, im = $('im');
   function applyZoom() { im.style.transform = z === 1 ? '' : 'translate(' + px + 'px,' + py + 'px) scale(' + z + ')'; im.style.cursor = z > 1 ? 'grab' : ''; }
-  function resetZoom() { z = 1; px = py = 0; applyZoom(); }
+  function resetZoom() { z = 1; px = py = 0; drag = pinch = null; ptrs = {}; applyZoom(); }
   function clampPan() {
     var mx = (z - 1) * im.clientWidth / 2, my = (z - 1) * im.clientHeight / 2;
     px = Math.max(-mx, Math.min(mx, px)); py = Math.max(-my, Math.min(my, py));
@@ -187,25 +217,44 @@
     if (z === 1) px = py = 0;
     clampPan(); applyZoom();
   }
-  im.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, px: px, py: py, moved: false }; try { im.setPointerCapture(e.pointerId); } catch (x) {} });
+  var dist = function (a, b) { return Math.hypot(a.x - b.x, a.y - b.y); };
+  im.addEventListener('pointerdown', function (e) {
+    ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    try { im.setPointerCapture(e.pointerId); } catch (x) {}
+    var ids = Object.keys(ptrs);
+    if (ids.length === 2) { pinch = { d: dist(ptrs[ids[0]], ptrs[ids[1]]), z: z }; drag = null; }
+    else if (ids.length === 1) drag = { x: e.clientX, y: e.clientY, px: px, py: py, moved: false };
+  });
   im.addEventListener('pointermove', function (e) {
+    if (!ptrs[e.pointerId]) return;
+    ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(ptrs);
+    if (pinch && ids.length === 2) {
+      var a = ptrs[ids[0]], b = ptrs[ids[1]];
+      zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, pinch.z * dist(a, b) / pinch.d);
+      return;
+    }
     if (!drag) return;
     var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
     if (z > 1) { px = drag.px + dx; py = drag.py + dy; clampPan(); applyZoom(); }
   });
-  im.addEventListener('pointerup', function (e) {
-    if (!drag) return; var d = drag; drag = null;
-    if (d.moved) return;
+  function endPtr(e, tapOk) {
+    var had = !!ptrs[e.pointerId]; delete ptrs[e.pointerId];
+    if (pinch) { if (Object.keys(ptrs).length < 2) { pinch = null; drag = null; } lastTap = 0; return; }
+    if (!drag) return;
+    var d = drag; drag = null;
+    if (!tapOk || d.moved || !had) return;
     var now = Date.now();
     if (now - lastTap < 320) { zoomAt(e.clientX, e.clientY, z > 1 ? 1 : 2.6); lastTap = 0; } else lastTap = now;
-  });
-  im.addEventListener('pointercancel', function () { drag = null; });
+  }
+  im.addEventListener('pointerup', function (e) { endPtr(e, true); });
+  im.addEventListener('pointercancel', function (e) { endPtr(e, false); });
   im.addEventListener('wheel', function (e) { e.preventDefault(); zoomAt(e.clientX, e.clientY, z * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); }, { passive: false });
 
   // ---------- viewer ----------
   var isOpen = function () { return $('lb').classList.contains('on'); };
-  function openViewer(b, start, fromHash) {
+  function openViewer(b, start) {
     cur = b; shown = null; i = Math.max(0, start);
     var strip = $('strip'); strip.innerHTML = '';
     b.photos.forEach(function (f, k) {
@@ -218,14 +267,14 @@
     $('lb').classList.add('on');
     document.body.style.overflow = 'hidden';
     show();
-    if (!fromHash) { pushed = true; location.hash = encodeURIComponent(b.name); }
+    history.pushState({ birbs: 1 }, ''); pushed = true;     // phone back button closes the viewer
   }
   function show() {
     var f = cur.photos[i], t = ++token, n = cur.photos.length;
     resetZoom();
     if (shown !== cur) {                                    // new bird
       shown = cur;
-      FX.type($('nm'), cur.name, 32);
+      FX.type($('nm'), cur.name, 28);
       $('freq').textContent = THEME.t('id')(cur);
       var pct = FX.camo(cur.name), bars = '';
       for (var k = 0; k < 10; k++) bars += '<i' + (k < Math.round(pct / 10) ? ' class="on"' : '') + '></i>';
@@ -239,7 +288,6 @@
     big.onerror = function () { if (t === token) ld.textContent = THEME.t('lost'); };
     big.src = /heic|heif/.test(f.mimeType) ? thumb(f, 2400) : full(f);   // untouched original
     if (n > 1) new Image().src = thumb(cur.photos[(i + 1) % n], 1200);   // warm up the next one
-    $('orig').href = full(f);
     $('dots').textContent = (i + 1) + ' / ' + n;
     $('p').style.display = $('nx').style.display = n > 1 ? '' : 'none';
     Array.prototype.forEach.call($('strip').children, function (el, k) {
@@ -248,40 +296,36 @@
     });
   }
   function go(d) { i = (i + d + cur.photos.length) % cur.photos.length; show(); }
-  function closeViewer(fromBack) {
+  function closeViewer(fromPop) {
     token++; shown = null; resetZoom();
     $('lb').classList.remove('on'); document.body.style.overflow = '';
-    if (fromBack) { pushed = false; return; }
-    if (pushed) { pushed = false; history.back(); }
-    else if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (!fromPop && pushed) history.back();
+    pushed = false;
   }
-  function openFromHash() {
-    var h; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
-    if (!h) { if (isOpen()) closeViewer(true); return; }
-    var b = birds.filter(function (x) { return x.name === h; })[0];
-    if (b && (!isOpen() || cur !== b)) openViewer(b, b.photos.indexOf(coverOf(b)), true);
-  }
+  window.addEventListener('popstate', function () { if (isOpen()) closeViewer(true); });
 
   // ---------- wiring ----------
-  $('cover').onclick = setCover;
-  $('link').onclick = function () {
-    var url = location.origin + location.pathname + '#' + encodeURIComponent(cur.name), b = this;
-    if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { flash(b, 'COPIED', 'LINK'); }, function () { prompt('Copy this link:', url); });
-    else prompt('Copy this link:', url);
-  };
-  $('q').oninput = draw;
-  $('sortBtn').onclick = function () {
-    var k = SORTS.findIndex(function (s) { return s[0] === sortMode; });
-    sortMode = SORTS[(k + 1) % SORTS.length][0];
-    $('sortBtn').textContent = SORTS[(k + 1) % SORTS.length][1]; draw();
-  };
-  $('themeBtn').onclick = THEME.toggle;
+  function syncSort() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sort]'), function (b) {
+      var on = b.getAttribute('data-sort') === sortMode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sort]'), function (b) {
+    b.onclick = function () { sortMode = b.getAttribute('data-sort'); store.set('birbs_sort', sortMode); syncSort(); draw(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-set]'), function (b) {
+    b.onclick = function () { THEME.set(b.getAttribute('data-set')); };
+  });
   THEME.onChange = function () { draw(); if (isOpen()) { shown = null; show(); } };
+  $('q').oninput = draw;
+  $('cover').onclick = setCover;
+  $('ownerBtn').onclick = ownerClick;
   $('x').onclick = function () { closeViewer(); };
   $('p').onclick = function () { go(-1); };
   $('nx').onclick = function () { go(1); };
   $('stage').addEventListener('click', function (e) { if (e.target === this) closeViewer(); });
-  window.addEventListener('hashchange', openFromHash);
+  $('totop').onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  window.addEventListener('scroll', function () { $('totop').hidden = window.scrollY < 700; }, { passive: true });
   document.addEventListener('keydown', function (e) {
     if (isOpen()) {
       if (e.key === 'Escape') closeViewer();
@@ -289,26 +333,33 @@
       if (e.key === 'ArrowRight') go(1);
     } else if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); $('q').focus(); }
   });
-  $('lb').addEventListener('touchstart', function (e) { touchX = e.touches[0].clientX; }, { passive: true });
+  // swipe: left/right = next/prev, down = close (only when not zoomed)
+  var tx = 0, ty = 0, multi = false;
+  $('lb').addEventListener('touchstart', function (e) {
+    if (e.touches.length > 1) multi = true;
+    tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+  }, { passive: true });
   $('lb').addEventListener('touchend', function (e) {
-    if (touchX === null || !cur || z > 1) { touchX = null; return; }
-    var dx = e.changedTouches[0].clientX - touchX; touchX = null;
-    if (Math.abs(dx) > 50 && cur.photos.length > 1) go(dx < 0 ? 1 : -1);
+    if (e.touches.length) return;
+    var skip = multi || z > 1 || !cur || (e.target.closest && e.target.closest('.strip'));
+    var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    multi = false;
+    if (skip) return;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) && cur.photos.length > 1) go(dx < 0 ? 1 : -1);
+    else if (dy > 110 && Math.abs(dx) < 80) closeViewer();
   });
 
   // ---------- start ----------
-  THEME.apply();
-  $('sortBtn').textContent = SORTS[0][1];
-  preloadGIS();
+  THEME.apply(); syncSort(); setOwner(owner); preloadGIS();
   var g = $('grid');
   if (!C.API_KEY || !C.FOLDER_ID) {
-    g.innerHTML = '<div class="msg">ADD YOUR API KEY IN JS/CONFIG.JS</div>';
+    g.innerHTML = '<div class="msg"><p>ADD YOUR API KEY IN JS/CONFIG.JS</p></div>';
   } else {
-    g.innerHTML = '<div class="msg blink">' + THEME.t('loading') + '</div>';
+    skeletons();
     walk(C.FOLDER_ID, null).then(function () {
-      if (!birds.length) g.innerHTML = '<div class="msg">NO PHOTOS FOUND</div>';
+      if (!birds.length) g.innerHTML = '<div class="msg"><p>NO PHOTOS FOUND</p></div>';
     }).catch(function (e) {
-      g.innerHTML = '<div class="msg">COULDN’T LOAD FROM DRIVE (' + e.message + ')</div>';
+      g.innerHTML = '<div class="msg"><p>COULDN’T LOAD FROM DRIVE (' + e.message + ')</p></div>';
     });
   }
 })();
