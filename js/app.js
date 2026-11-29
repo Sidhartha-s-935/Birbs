@@ -167,6 +167,32 @@
     }).catch(function (e) { console.error(e); localSave('Couldn’t reach Drive. Saved on this device'); });
   }
 
+  // ---------- hero: count-up numbers + bird of the day ----------
+  function countTo(el, n) {
+    var from = +el.textContent || 0; if (from === n) return;
+    clearInterval(el._c); var t0 = Date.now();
+    el._c = setInterval(function () {
+      var p = Math.min(1, (Date.now() - t0) / 700);
+      el.textContent = Math.round(from + (n - from) * (1 - Math.pow(1 - p, 3)));
+      if (p >= 1) clearInterval(el._c);
+    }, 30);
+  }
+  var featName = null;
+  function pickFeature() {
+    if (!birds.length) return;
+    featName = birds[FX.hash(new Date().toDateString()) % birds.length].name;   // same bird all day
+    renderFeature();
+  }
+  function renderFeature() {
+    if (!featName) return;
+    var b = birds.filter(function (x) { return x.name === featName; })[0]; if (!b) return;
+    var f = $('feature'), fi = $('fimg'), src = thumb(coverOf(b), 900);
+    f.classList.remove('sk');
+    if (fi.getAttribute('data-s') !== src) { fi.setAttribute('data-s', src); fi.src = src; }
+    fi.alt = b.name; $('fname').textContent = b.name;
+    f.onclick = function () { openViewer(b, b.photos.indexOf(coverOf(b))); };
+  }
+
   // ---------- grid ----------
   function skeletons() {
     var g = $('grid'), h = '';
@@ -176,9 +202,11 @@
   function draw() {
     var q = $('q').value.trim().toLowerCase(), g = $('grid'), n = 0, fresh = 0;
     birds.forEach(function (b) { n += b.photos.length; });
-    $('count').textContent = THEME.t('count')(birds.length, n);
+    countTo($('stBirds'), birds.length); countTo($('stPhotos'), n);
+    renderFeature();
     g.innerHTML = '';
     var list = birds.filter(function (b) { return b.name.toLowerCase().indexOf(q) > -1; });
+    $('count').textContent = list.length;
     if (sortMode === 'most') list.sort(function (a, b) { return b.photos.length - a.photos.length || a.no - b.no; });
     if (!list.length) {
       g.innerHTML = '<div class="msg"><p>' + THEME.t('none') + '</p>' + (q ? '<button class="cb" id="clr">' + THEME.t('clear') + '</button>' : '') + '</div>';
@@ -198,6 +226,14 @@
       c.querySelector('.t').textContent = b.name;
       c.querySelector('.no').textContent = THEME.t('no')(b.no);
       c.onclick = function () { openViewer(b, b.photos.indexOf(cover)); };
+      c.addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+        c.style.setProperty('--rx', ((x / r.width - 0.5) * 7).toFixed(2) + 'deg');
+        c.style.setProperty('--ry', (-(y / r.height - 0.5) * 7).toFixed(2) + 'deg');
+        c.style.setProperty('--mx', x + 'px'); c.style.setProperty('--my', y + 'px');
+      });
+      c.addEventListener('pointerleave', function () { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); });
       g.appendChild(c);
     });
   }
@@ -313,9 +349,7 @@
   Array.prototype.forEach.call(document.querySelectorAll('[data-sort]'), function (b) {
     b.onclick = function () { sortMode = b.getAttribute('data-sort'); store.set('birbs_sort', sortMode); syncSort(); draw(); };
   });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-set]'), function (b) {
-    b.onclick = function () { THEME.set(b.getAttribute('data-set')); };
-  });
+  $('modeBtn').onclick = THEME.toggle;
   THEME.onChange = function () { draw(); if (isOpen()) { shown = null; show(); } };
   $('q').oninput = draw;
   $('cover').onclick = setCover;
@@ -357,7 +391,7 @@
   } else {
     skeletons();
     walk(C.FOLDER_ID, null).then(function () {
-      if (!birds.length) g.innerHTML = '<div class="msg"><p>NO PHOTOS FOUND</p></div>';
+      if (!birds.length) g.innerHTML = '<div class="msg"><p>NO PHOTOS FOUND</p></div>'; else pickFeature();
     }).catch(function (e) {
       g.innerHTML = '<div class="msg"><p>COULDN’T LOAD FROM DRIVE (' + e.message + ')</p></div>';
     });

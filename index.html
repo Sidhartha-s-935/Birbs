@@ -12,12 +12,10 @@
 </head>
 <body>
 
-<!-- theme transition / entry screen -->
+<!-- "time passes" screen: shown when switching theme, and briefly on first load -->
 <div class="veil" id="veil" aria-hidden="true">
-  <div class="sky"></div><div class="stars"></div>
-  <div class="orb moon"></div><div class="orb sun"></div>
-  <div class="ground"></div><i class="fire"></i>
-  <div class="scan"></div>
+  <div class="wash"></div>
+  <div class="dial" id="dial"></div>
   <div class="vtext" id="vtext"></div>
 </div>
 
@@ -31,16 +29,36 @@
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input class="search" id="q" type="search" data-tp="search" aria-label="Search birds" autocomplete="off">
     </label>
-    <div class="seg" role="group" aria-label="Theme">
-      <button data-set="mgs">MGS3</button>
-      <button data-set="witcher">WITCHER</button>
-    </div>
+    <button class="mode" id="modeBtn" role="switch" aria-checked="false" aria-label="Light mode" title="Light / dark">
+      <svg class="ti moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="ti sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      <span class="knob">
+        <svg class="k-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="k-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </span>
+    </button>
   </div>
 </header>
 
 <div class="wrap">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="kicker" data-t="kicker"></p>
+      <h2 class="big" data-t="heroTitle"></h2>
+      <p class="lede" data-t="lede"></p>
+      <div class="stats">
+        <div><b id="stBirds">0</b><span data-t="stBirdsL"></span></div>
+        <div><b id="stPhotos">0</b><span data-t="stPhotosL"></span></div>
+      </div>
+    </div>
+    <button class="feature sk" id="feature" aria-label="Open the featured bird">
+      <div class="fph"><img id="fimg" alt=""></div>
+      <div class="fcap"><span class="ftag" data-t="featTag"></span><b id="fname"></b></div>
+    </button>
+  </section>
+
   <div class="sumrow">
-    <span class="count"><i class="dot"></i><span id="count"></span></span>
+    <h2 class="listtitle"><span data-t="listTitle"></span><em id="count"></em></h2>
     <div class="seg small" role="group" aria-label="Sort">
       <button data-sort="az">A–Z</button>
       <button data-sort="most">MOST PHOTOS</button>
