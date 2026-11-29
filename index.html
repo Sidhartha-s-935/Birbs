@@ -1,37 +1,27 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="mgs">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090c06">
 <title>Birbs</title>
-<script>try{if(!sessionStorage.getItem('birbs_intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('intro-on')}catch(e){}</script>
+<script>try{var t=localStorage.getItem('birbs_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Stardos+Stencil:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Share+Tech+Mono&family=Stardos+Stencil:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<div class="intro" id="intro" aria-hidden="true">
-  <div class="codec">
-    <div class="side"><canvas width="60" height="80"></canvas><span>COMMAND</span></div>
-    <div class="side"><canvas width="60" height="80"></canvas><span>BIRB</span></div>
-    <div class="mid">
-      <div class="cfreq" id="cfreq">CALLING</div>
-      <div class="ctext" id="ctext"></div>
-      <div class="hint">PRESS ANY KEY</div>
-    </div>
-  </div>
-</div>
-
 <header class="bar">
-  <div class="brand" id="brand" title="Replay codec call">
+  <div class="brand">
     <h1>BIRBS</h1>
-    <p>TACTICAL BIRD OBSERVATION<span class="hide-s"> // OPERATION BIRB EATER</span></p>
+    <p><span data-t="sub"></span><span class="hide-s" data-t="sub2"></span></p>
   </div>
   <div class="tools">
     <span class="count"><i class="dot"></i><span id="count"></span></span>
-    <input class="search" id="q" type="search" placeholder="SEARCH FREQUENCY_" aria-label="Search birds" autocomplete="off">
+    <input class="search" id="q" type="search" data-tp="search" aria-label="Search birds" autocomplete="off">
+    <button class="tbtn" id="sortBtn" title="Change sort order"></button>
+    <button class="tbtn" id="themeBtn" title="Switch theme"></button>
   </div>
 </header>
 
@@ -39,20 +29,25 @@
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <div class="stage" id="stage">
-    <img id="im" alt="">
-    <div class="load" id="load" hidden>ACQUIRING IMAGE…</div>
+    <img id="im" alt="" draggable="false">
+    <div class="load" id="load" hidden></div>
     <button class="ib nv prev" id="p" aria-label="Previous photo">‹</button>
     <button class="ib nv next" id="nx" aria-label="Next photo">›</button>
     <button class="ib close" id="x" aria-label="Close">✕</button>
   </div>
   <div class="info">
     <div class="crow">
-      <div class="freq"><small>FREQ</small><b id="freq">140.85</b></div>
+      <div class="freq"><small data-t="idLabel"></small><b id="freq"></b></div>
       <div class="who">
         <div class="sub" id="nm"></div>
-        <div class="camo"><span>CAMO</span><span class="bar10" id="camoBar"></span><span id="camoPct"></span><button class="cb" id="cover" title="Copy the config line that makes this photo the thumbnail">SET COVER</button></div>
+        <div class="camo"><span data-t="gauge"></span><span class="bar10" id="camoBar"></span><span id="camoPct"></span></div>
+        <div class="acts">
+          <button class="cb" id="cover" title="Make this photo the thumbnail">SET COVER</button>
+          <button class="cb" id="link" title="Copy a link to this bird">LINK</button>
+          <a class="cb" id="orig" target="_blank" rel="noopener" title="Open the original file">ORIGINAL ↗</a>
+        </div>
       </div>
-      <div class="mem"><small>MEMORY</small><b id="dots"></b></div>
+      <div class="mem"><small data-t="mem"></small><b id="dots"></b></div>
     </div>
     <div class="strip" id="strip"></div>
   </div>
@@ -60,6 +55,7 @@
 
 <script src="js/config.js"></script>
 <script src="js/fx.js"></script>
+<script src="js/theme.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
